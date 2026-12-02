@@ -4,12 +4,8 @@ import {
   CommentUpdateInput,
 } from "../types/crud.types";
 import { CommentRepository } from "../repositories/comment.repository";
-import { CommentRepositoryPort } from "../interfaces/comment.repository.port";
 
 export class CommentService {
-  // R-06 (H-07): los métodos dependen del puerto; CommentRepository es solo el valor por defecto.
-  static repository: CommentRepositoryPort = CommentRepository;
-
   static async publishComment(
     db: SupabaseClient,
     input: CommentInput
@@ -24,7 +20,7 @@ export class CommentService {
       );
     }
 
-    return CommentService.repository.create(db, {
+    return CommentRepository.create(db, {
       id: input.id ?? crypto.randomUUID(),
       content: input.content.trim(),
       authorId: input.authorId,
@@ -51,14 +47,14 @@ export class CommentService {
     db: SupabaseClient,
     forumId: string
   ) {
-    return CommentService.repository.findByForum(db, forumId);
+    return CommentRepository.findByForum(db, forumId);
   }
 
   static async hideComment(
     db: SupabaseClient,
     commentId: string
   ) {
-    return CommentService.repository.update(
+    return CommentRepository.update(
       db,
       commentId,
       { isHiddenByAuthor: true }
@@ -69,7 +65,7 @@ export class CommentService {
     db: SupabaseClient,
     commentId: string
   ) {
-    const result = await CommentService.repository.findById(
+    const result = await CommentRepository.findById(
       db,
       commentId
     );
@@ -92,7 +88,7 @@ export class CommentService {
     db: SupabaseClient,
     commentId: string
   ) {
-    return CommentService.repository.delete(db, commentId);
+    return CommentRepository.delete(db, commentId);
   }
 
   static async update(
@@ -100,7 +96,7 @@ export class CommentService {
     commentId: string,
     changes: CommentUpdateInput
   ) {
-    return CommentService.repository.update(
+    return CommentRepository.update(
       db,
       commentId,
       changes

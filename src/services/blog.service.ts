@@ -5,12 +5,8 @@ import {
 } from "../types/crud.types";
 import { ContentType } from "../types/enums";
 import { BlogRepository } from "../repositories/blog.repository";
-import { BlogRepositoryPort } from "../interfaces/blog.repository.port";
 
 export class BlogService {
-  // R-06 (H-07): los métodos dependen del puerto; BlogRepository es solo el valor por defecto.
-  static repository: BlogRepositoryPort = BlogRepository;
-
   static async publishPost(
     db: SupabaseClient,
     input: BlogInput
@@ -24,7 +20,7 @@ export class BlogService {
       );
     }
 
-    return BlogService.repository.create(db, {
+    return BlogRepository.create(db, {
       id: input.id ?? crypto.randomUUID(),
       title: input.title.trim(),
       content: input.content.trim(),
@@ -68,7 +64,7 @@ export class BlogService {
       throw new Error("Content cannot be empty.");
     }
 
-    return BlogService.repository.update(db, blogId, {
+    return BlogRepository.update(db, blogId, {
       ...changes,
       title: changes.title?.trim(),
       content: changes.content?.trim(),
@@ -79,7 +75,7 @@ export class BlogService {
     db: SupabaseClient,
     blogId: string
   ) {
-    return BlogService.repository.findById(
+    return BlogRepository.findById(
       db,
       blogId,
       true
@@ -89,7 +85,7 @@ export class BlogService {
   static async displayEvents(
     db: SupabaseClient
   ) {
-    return BlogService.repository.findVisible(
+    return BlogRepository.findVisible(
       db,
       ContentType.EVENT
     );
@@ -99,7 +95,7 @@ export class BlogService {
     db: SupabaseClient,
     blogId: string
   ) {
-    return BlogService.repository.setVisibility(
+    return BlogRepository.setVisibility(
       db,
       blogId,
       false
@@ -110,7 +106,7 @@ export class BlogService {
     db: SupabaseClient,
     blogId: string
   ) {
-    return BlogService.repository.setVisibility(
+    return BlogRepository.setVisibility(
       db,
       blogId,
       true
@@ -121,7 +117,7 @@ export class BlogService {
     db: SupabaseClient,
     blogId: string
   ) {
-    return BlogService.repository.delete(db, blogId);
+    return BlogRepository.delete(db, blogId);
   }
 
     static async registerView(
@@ -129,13 +125,13 @@ export class BlogService {
     blogId: string
   ) {
     const result =
-      await BlogService.repository.findById(db, blogId);
+      await BlogRepository.findById(db, blogId);
 
     if (result.error || !result.data) {
       return result;
     }
 
-    return BlogService.repository.updateViewCount(
+    return BlogRepository.updateViewCount(
       db,
       blogId,
       result.data.viewCount + 1
@@ -143,6 +139,6 @@ export class BlogService {
   }
 
    static async listVisiblePosts(db: SupabaseClient) {
-    return BlogService.repository.findVisible(db);
+    return BlogRepository.findVisible(db);
   }
 }

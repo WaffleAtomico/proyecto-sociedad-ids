@@ -1,17 +1,13 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { LikeRepository } from "../repositories/like.repository";
-import { LikeRepositoryPort } from "../interfaces/like.repository.port";
 
 export class LikeService {
-  // R-06 (H-07): los métodos dependen del puerto; LikeRepository es solo el valor por defecto.
-  static repository: LikeRepositoryPort = LikeRepository;
-
   static async likeBlog(
     db: SupabaseClient,
     userId: string,
     blogId: string
   ) {
-    const blog = await LikeService.repository.findLikeableBlog(
+    const blog = await LikeRepository.findLikeableBlog(
       db,
       blogId
     );
@@ -33,7 +29,7 @@ export class LikeService {
     }
 
     const result =
-      await LikeService.repository.createBlogLike(
+      await LikeRepository.createBlogLike(
         db,
         userId,
         blogId
@@ -51,7 +47,7 @@ export class LikeService {
     userId: string,
     blogId: string
   ) {
-    return LikeService.repository.deleteBlogLike(
+    return LikeRepository.deleteBlogLike(
       db,
       userId,
       blogId
@@ -62,7 +58,7 @@ export class LikeService {
     db: SupabaseClient,
     userId: string
   ) {
-    return LikeService.repository.findLikedBlogs(
+    return LikeRepository.findLikedBlogs(
       db,
       userId
     );

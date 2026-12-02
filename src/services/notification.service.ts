@@ -1,12 +1,8 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { NotificationInput } from "../types/crud.types";
 import { NotificationRepository } from "../repositories/notification.repository";
-import { NotificationRepositoryPort } from "../interfaces/notification.repository.port";
 
 export class NotificationService {
-  // R-06 (H-07): los métodos dependen del puerto; NotificationRepository es solo el valor por defecto.
-  static repository: NotificationRepositoryPort = NotificationRepository;
-
   static async notify(
     db: SupabaseClient,
     input: NotificationInput
@@ -21,7 +17,7 @@ export class NotificationService {
       );
     }
 
-    return NotificationService.repository.create(db, {
+    return NotificationRepository.create(db, {
       id: input.id ?? crypto.randomUUID(),
       title: input.title.trim(),
       content: input.content.trim(),
@@ -36,7 +32,7 @@ export class NotificationService {
     db: SupabaseClient,
     recipientId: string
   ) {
-    return NotificationService.repository.findUnreadByRecipient(
+    return NotificationRepository.findUnreadByRecipient(
       db,
       recipientId
     );
@@ -46,7 +42,7 @@ export class NotificationService {
     db: SupabaseClient,
     notificationId: string
   ) {
-    return NotificationService.repository.markAsRead(
+    return NotificationRepository.markAsRead(
       db,
       notificationId
     );

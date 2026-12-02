@@ -4,12 +4,8 @@ import {
   UserUpdateInput,
 } from "../types/crud.types";
 import { UserRepository } from "../repositories/user.repository";
-import { UserRepositoryPort } from "../interfaces/user.repository.port";
 
 export class UserService {
-  // R-06 (H-07): los métodos dependen del puerto; UserRepository es solo el valor por defecto.
-  static repository: UserRepositoryPort = UserRepository;
-
   static async create(
     db: SupabaseClient,
     input: UserInput
@@ -24,7 +20,7 @@ export class UserService {
       );
     }
 
-    return UserService.repository.create(db, {
+    return UserRepository.create(db, {
       id: input.id ?? crypto.randomUUID(),
       name: input.name.trim(),
       username: input.username.trim(),
@@ -40,7 +36,7 @@ export class UserService {
     db: SupabaseClient,
     userId: string
   ) {
-    return UserService.repository.findById(db, userId);
+    return UserRepository.findById(db, userId);
   }
 
   static async update(
@@ -55,7 +51,7 @@ export class UserService {
       throw new Error("Username cannot be empty.");
     }
 
-    return UserService.repository.update(db, userId, {
+    return UserRepository.update(db, userId, {
       ...changes,
       username: changes.username?.trim(),
     });
@@ -65,6 +61,6 @@ export class UserService {
     db: SupabaseClient,
     userId: string
   ) {
-    return UserService.repository.delete(db, userId);
+    return UserRepository.delete(db, userId);
   }
 }

@@ -164,8 +164,8 @@ function CalendarContent() {
   const visibleDays = viewMode === "day" ? [currentDate] : getWeekDays(currentDate);
 
   return (
-    <main className={`${jost.className} box-border flex min-h-screen gap-6 bg-[radial-gradient(circle_at_center,#111184_0%,#070738_70%,#010736_100%)] p-5 text-white`}>
-      <aside className="shrink-0">
+    <main className={`${jost.className} box-border flex min-h-screen flex-col gap-6 bg-[radial-gradient(circle_at_center,#111184_0%,#070738_70%,#010736_100%)] p-5 text-white lg:flex-row`}>
+      <aside className="w-full shrink-0 lg:w-auto">
         <MiniCalendar
           events={events}
           selectedDate={currentDate}
@@ -175,7 +175,7 @@ function CalendarContent() {
 
       <section className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className={`${lalezar.className} m-0 flex items-center gap-4 text-[32px] text-white`}>
+          <div className={`${lalezar.className} m-0 flex items-center gap-2 text-2xl text-white sm:gap-4 sm:text-[32px]`}>
             <button
               className="cursor-pointer rounded-lg border-0 bg-transparent px-[10px] py-1 text-2xl text-white transition-colors duration-200 hover:bg-[rgba(87,35,100,0.3)]"
               onClick={() => changeMonth(-1)}
@@ -228,28 +228,30 @@ function CalendarContent() {
                 &lt;
               </button>
 
-              <div
-                className={`grid flex-1 gap-2 ${viewMode === "day" ? "grid-cols-1" : "grid-cols-7"}`}
-              >
-                {visibleDays.map((date) => {
-                  const dateKey = formatDateKey(date);
-                  const isSelected = dateKey === formatDateKey(currentDate);
-                  const dayName = DAYS_NAMES[(date.getDay() + 6) % 7];
-                  return (
-                    <div
-                      key={dateKey}
-                      onClick={() => setSelectedDate(date)}
-                      className={`cursor-pointer rounded-xl border p-2 text-center text-[13px] text-white backdrop-blur-[10px] transition-all duration-200 ${
-                        isSelected
-                          ? "border-white/[0.45] bg-[rgba(159,161,255,0.55)]"
-                          : "border-white/[0.18] bg-white/[0.06] hover:border-white/[0.32] hover:bg-[rgba(87,35,100,0.45)]"
-                      }`}
-                    >
-                      <div className="font-bold">{dayName}</div>
-                      <div>{date.getDate()}</div>
-                    </div>
-                  );
-                })}
+              <div className="flex-1 overflow-x-auto">
+                <div
+                  className={`grid gap-2 ${viewMode === "day" ? "grid-cols-1" : "min-w-[560px] grid-cols-7"}`}
+                >
+                  {visibleDays.map((date) => {
+                    const dateKey = formatDateKey(date);
+                    const isSelected = dateKey === formatDateKey(currentDate);
+                    const dayName = DAYS_NAMES[(date.getDay() + 6) % 7];
+                    return (
+                      <div
+                        key={dateKey}
+                        onClick={() => setSelectedDate(date)}
+                        className={`cursor-pointer rounded-xl border p-2 text-center text-[13px] text-white backdrop-blur-[10px] transition-all duration-200 ${
+                          isSelected
+                            ? "border-white/[0.45] bg-[rgba(159,161,255,0.55)]"
+                            : "border-white/[0.18] bg-white/[0.06] hover:border-white/[0.32] hover:bg-[rgba(87,35,100,0.45)]"
+                        }`}
+                      >
+                        <div className="font-bold">{dayName}</div>
+                        <div>{date.getDate()}</div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
               <button
@@ -260,91 +262,95 @@ function CalendarContent() {
               </button>
             </div>
 
-            <div className="max-h-[65vh] flex-1 overflow-y-auto rounded-2xl border border-white/[0.18] bg-white/[0.06] shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
-              {hours.map((hour) => (
-                <div
-                  key={hour}
-                  className={`grid min-h-16 border-b border-[rgba(159,161,255,0.5)] ${
-                    viewMode === "day"
-                      ? "grid-cols-[82px_minmax(0,1fr)]"
-                      : "grid-cols-[82px_repeat(7,minmax(0,1fr))]"
-                  }`}
-                >
-                  <div className="flex items-center justify-end border-r border-[rgba(159,161,255,0.5)] py-2 pl-2 pr-3 text-right text-xs text-[#d8bfd8]">
-                    {formatHour(hour)}
+            <div className="max-h-[65vh] flex-1 overflow-auto rounded-2xl border border-white/[0.18] bg-white/[0.06] shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
+              <div className={viewMode === "week" ? "min-w-[640px]" : ""}>
+                {hours.map((hour) => (
+                  <div
+                    key={hour}
+                    className={`grid min-h-16 border-b border-[rgba(159,161,255,0.5)] ${
+                      viewMode === "day"
+                        ? "grid-cols-[82px_minmax(0,1fr)]"
+                        : "grid-cols-[82px_repeat(7,minmax(0,1fr))]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-end border-r border-[rgba(159,161,255,0.5)] py-2 pl-2 pr-3 text-right text-xs text-[#d8bfd8]">
+                      {formatHour(hour)}
+                    </div>
+
+                    {visibleDays.map((date) => {
+                      const dateKey = formatDateKey(date);
+                      const cellKey = `cell-${dateKey}-${hour}`;
+                      const cellEvents = events.filter(
+                        (ev) => ev.date === dateKey && ev.hour === hour
+                      );
+
+                      return (
+                        <div
+                          key={cellKey}
+                          className="flex flex-col gap-1 border-r border-[rgba(159,161,255,0.5)] p-1 transition-colors duration-150 hover:bg-[rgba(87,35,100,0.3)]"
+                        >
+                          {cellEvents.map((ev) => {
+                            return (
+                              <div
+                                key={ev.id}
+                                className="cursor-pointer truncate rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#9FA1FF_100%)] px-[10px] py-[3px] text-[11px] font-bold text-white transition-colors duration-200 hover:bg-none hover:bg-[#9FA1FF]"
+                              >
+                                {ev.title}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })}
                   </div>
-
-                  {visibleDays.map((date) => {
-                    const dateKey = formatDateKey(date);
-                    const cellKey = `cell-${dateKey}-${hour}`;
-                    const cellEvents = events.filter(
-                      (ev) => ev.date === dateKey && ev.hour === hour
-                    );
-
-                    return (
-                      <div
-                        key={cellKey}
-                        className="flex flex-col gap-1 border-r border-[rgba(159,161,255,0.5)] p-1 transition-colors duration-150 hover:bg-[rgba(87,35,100,0.3)]"
-                      >
-                        {cellEvents.map((ev) => {
-                          return (
-                            <div
-                              key={ev.id}
-                              className="cursor-pointer truncate rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#9FA1FF_100%)] px-[10px] py-[3px] text-[11px] font-bold text-white transition-colors duration-200 hover:bg-none hover:bg-[#9FA1FF]"
-                            >
-                              {ev.title}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </>
         )}
 
         {viewMode === "month" && (
-          <div className="rounded-2xl border border-white/[0.18] bg-white/[0.06] p-3 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
-            <div className="grid grid-cols-7 border-b border-[rgba(159,161,255,0.3)] pb-[10px] text-center font-bold text-white">
-              {DAYS_NAMES.map((d) => (
-                <div key={d}>{d}</div>
-              ))}
-            </div>
+          <div className="overflow-x-auto rounded-2xl border border-white/[0.18] bg-white/[0.06] p-3 shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
+            <div className="min-w-[640px]">
+              <div className="grid grid-cols-7 border-b border-[rgba(159,161,255,0.3)] pb-[10px] text-center font-bold text-white">
+                {DAYS_NAMES.map((d) => (
+                  <div key={d}>{d}</div>
+                ))}
+              </div>
 
-            <div className="mt-[10px] grid grid-cols-7 gap-[6px]">
-              {getMonthCells(currentDate).map((date, idx) => {
-                if (!date) return <div key={`empty-${idx}`} className="min-h-[85px]" />;
-                const dateKey = formatDateKey(date);
-                const dayEvents = events.filter((ev) => ev.date === dateKey);
+              <div className="mt-[10px] grid grid-cols-7 gap-[6px]">
+                {getMonthCells(currentDate).map((date, idx) => {
+                  if (!date) return <div key={`empty-${idx}`} className="min-h-[85px]" />;
+                  const dateKey = formatDateKey(date);
+                  const dayEvents = events.filter((ev) => ev.date === dateKey);
 
-                return (
-                  <div
-                    key={dateKey}
-                    onClick={() => {
-                      setSelectedDate(date);
-                      setViewMode("day");
-                    }}
-                    className="flex min-h-[85px] cursor-pointer flex-col gap-1 rounded-[10px] border border-[rgba(159,161,255,0.3)] p-[6px] transition-colors duration-150 hover:bg-[rgba(87,35,100,0.3)]"
-                  >
-                    <span className="text-[13px] font-bold text-white">
-                      {date.getDate()}
-                    </span>
+                  return (
+                    <div
+                      key={dateKey}
+                      onClick={() => {
+                        setSelectedDate(date);
+                        setViewMode("day");
+                      }}
+                      className="flex min-h-[85px] cursor-pointer flex-col gap-1 rounded-[10px] border border-[rgba(159,161,255,0.3)] p-[6px] transition-colors duration-150 hover:bg-[rgba(87,35,100,0.3)]"
+                    >
+                      <span className="text-[13px] font-bold text-white">
+                        {date.getDate()}
+                      </span>
 
-                    {dayEvents.map((ev) => {
-                      return (
-                        <div
-                          key={ev.id}
-                          className="cursor-pointer truncate rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#9FA1FF_100%)] px-2 py-0.5 text-[10px] font-bold text-white transition-colors duration-150 hover:bg-none hover:bg-[#9FA1FF]"
-                        >
-                          {ev.title}
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
+                      {dayEvents.map((ev) => {
+                        return (
+                          <div
+                            key={ev.id}
+                            className="cursor-pointer truncate rounded-full bg-[linear-gradient(90deg,#8b5cf6_0%,#9FA1FF_100%)] px-2 py-0.5 text-[10px] font-bold text-white transition-colors duration-150 hover:bg-none hover:bg-[#9FA1FF]"
+                          >
+                            {ev.title}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}

@@ -22,7 +22,7 @@ function MiniCalendarContent({
 
   if (!isClient) {
     return (
-      <section className="m-[10px] box-border flex h-auto w-[250px] flex-col items-center justify-center rounded-2xl border border-white/[0.18] bg-white/[0.06] p-[15px] font-sans text-xs text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
+      <section className="m-[10px] box-border flex h-auto w-full max-w-[250px] flex-col items-center justify-center rounded-2xl border border-white/[0.18] bg-white/[0.06] p-[15px] font-sans text-xs text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
         <p>Cargando...</p>
       </section>
     );
@@ -77,7 +77,7 @@ function MiniCalendarContent({
   };
 
   return (
-    <section className="m-[10px] box-border flex h-auto w-[250px] flex-col gap-3 rounded-2xl border border-white/[0.18] bg-white/[0.06] p-[15px] font-sans text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
+    <section className="m-[10px] box-border flex h-auto w-full max-w-[250px] flex-col gap-3 rounded-2xl border border-white/[0.18] bg-white/[0.06] p-[15px] font-sans text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
       <div className="flex justify-end gap-[15px] pr-[5px]">
         <button
           className="cursor-pointer border-0 bg-transparent px-[6px] py-0.5 text-base text-white transition-colors hover:text-[#9FA1FF]"
@@ -131,7 +131,7 @@ export default function MiniCalendar(props) {
   return (
     <Suspense
       fallback={
-        <section className="m-[10px] box-border flex h-auto w-[250px] flex-col items-center justify-center rounded-2xl border border-white/[0.18] bg-white/[0.06] p-[15px] font-sans text-xs text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
+        <section className="m-[10px] box-border flex h-auto w-full max-w-[250px] flex-col items-center justify-center rounded-2xl border border-white/[0.18] bg-white/[0.06] p-[15px] font-sans text-xs text-white shadow-[0_8px_32px_rgba(0,0,0,0.4)] backdrop-blur-[14px]">
           <p>Cargando...</p>
         </section>
       }

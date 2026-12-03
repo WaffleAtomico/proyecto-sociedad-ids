@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { parseBlogInput } from "../dtos/crud.dto";
 import { BlogService } from "../services/blog.service";
+import { ForumService } from "../services/forum.service";
+import { NotificationService } from "../services/notification.service";
+import { MAX_IMAGES_PER_PUBLICATION } from "../middlewares/media.middleware";
 import {
   badRequest,
   databaseError,
@@ -18,9 +21,19 @@ export class BlogController {
         : body
     );
     if (!input) return badRequest("Invalid blog data.");
+    if ((input.imageUrls?.length ?? 0) > MAX_IMAGES_PER_PUBLICATION)
+      return badRequest(`Máximo ${MAX_IMAGES_PER_PUBLICATION} imágenes por publicación.`);
 
     const result = await BlogService.publishPost(db, input);
     if (result.error) return databaseError(result.error, "Could not publish the post.");
+
+    // Best effort: notify subscribed users about the new publication.
+    try {
+      await NotificationService.notifyNewPublication(db, result.data);
+    } catch {
+      // Publishing must not fail because notifications failed.
+    }
+
     return NextResponse.json({ success: true, data: result.data }, { status: 201 });
   }
 
@@ -32,6 +45,8 @@ export class BlogController {
     const body = await readBody<unknown>(request);
     const input = parseBlogInput(body);
     if (!input) return badRequest("Invalid blog data.");
+    if ((input.imageUrls?.length ?? 0) > MAX_IMAGES_PER_PUBLICATION)
+      return badRequest(`Máximo ${MAX_IMAGES_PER_PUBLICATION} imágenes por publicación.`);
 
     const result = await BlogService.editPost(db, postId, input);
     if (result.error) return databaseError(result.error, "Could not edit the post.");
@@ -83,6 +98,13 @@ export class BlogController {
   }
 
   static async listPosts(_request: NextRequest, db: SupabaseClient) {
+    // Best effort: forum posts expire at the end of their semester.
+    try {
+      await ForumService.cleanupExpired(db);
+    } catch {
+      // Listing must not fail because cleanup failed.
+    }
+
     const result = await BlogService.listVisiblePosts(db);
     if (result.error) return databaseError(result.error, "Could not fetch blog posts.");
     return NextResponse.json({ success: true, data: result.data ?? [] });

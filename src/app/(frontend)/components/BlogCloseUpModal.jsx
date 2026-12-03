@@ -8,9 +8,14 @@ import {
   FiChevronRight,
   FiCalendar,
   FiMapPin,
+  FiMail,
+  FiTrash2,
 } from "react-icons/fi";
+import { apiFetch } from "../../../lib/api";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
+import Alert from "./ui/Alert";
+import { Input } from "./ui/Input";
 
 function formatSmartDate(dateString) {
   if (!dateString) return null;
@@ -42,8 +47,17 @@ function formatSmartDate(dateString) {
   };
 }
 
-export default function BlogCloseUpModal({ post, onClose }) {
+export default function BlogCloseUpModal({
+  post,
+  onClose,
+  isAdmin,
+  onRefresh,
+}) {
   const [activeImgIndex, setActiveImgIndex] = useState(0);
+  const [email, setEmail] = useState("");
+  const [emailStatus, setEmailStatus] = useState({ type: "", text: "" });
+  const [sending, setSending] = useState(false);
+  const [retiring, setRetiring] = useState(false);
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -68,6 +82,63 @@ export default function BlogCloseUpModal({ post, onClose }) {
 
   const dateInfo = formatSmartDate(post.eventStartDate || post.publishedAt);
   const currentImage = images[activeImgIndex] || images[0];
+
+  const isEvent =
+    String(post.publicationType || "").toUpperCase() === "EVENT";
+  const isPersisted = !String(post.id).startsWith("demo-");
+
+  const handleRequestInfo = async (event) => {
+    event.preventDefault();
+    setEmailStatus({ type: "", text: "" });
+
+    if (!email.trim()) {
+      setEmailStatus({ type: "error", text: "Escribe tu correo electrónico." });
+      return;
+    }
+
+    setSending(true);
+    const res = await apiFetch(`/api/calendar/${post.id}/request-info`, {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim() }),
+    });
+    setSending(false);
+
+    if (!res.success) {
+      setEmailStatus({
+        type: "error",
+        text: res.error || "No se pudo enviar la información.",
+      });
+      return;
+    }
+
+    setEmailStatus({
+      type: "success",
+      text: res.data?.emailSent
+        ? "Enviamos la información del evento a tu correo."
+        : "Solicitud registrada. Enviamos la información a tu correo.",
+    });
+  };
+
+  const handleRetire = async () => {
+    const confirmed = window.confirm(
+      `¿Retirar "${post.title}" de los eventos publicados?`
+    );
+    if (!confirmed) return;
+
+    setRetiring(true);
+    const res = await apiFetch(`/api/calendar/${post.id}/hide`, {
+      method: "POST",
+    });
+    setRetiring(false);
+
+    if (!res.success) {
+      alert(res.error || "No se pudo retirar el evento.");
+      return;
+    }
+
+    if (onRefresh) await onRefresh();
+    onClose();
+  };
 
   const nextImage = () => {
     setActiveImgIndex((prev) => (prev + 1) % images.length);
@@ -178,6 +249,53 @@ export default function BlogCloseUpModal({ post, onClose }) {
                 </Button>
               )}
             </div>
+
+            {isEvent && isPersisted && (
+              <div className="mt-4 space-y-3">
+                <form
+                  onSubmit={handleRequestInfo}
+                  className="flex flex-col sm:flex-row sm:items-end gap-2"
+                >
+                  <Input
+                    label="Recibe la información por correo"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="tu@correo.com"
+                    wrapperClassName="flex-1"
+                    className="py-2.5"
+                  />
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    loading={sending}
+                    className="font-jost shrink-0"
+                  >
+                    <FiMail className="w-4 h-4" />
+                    <span>Enviar</span>
+                  </Button>
+                </form>
+
+                <Alert type={emailStatus.type || "info"}>
+                  {emailStatus.text}
+                </Alert>
+
+                {isAdmin && (
+                  <Button
+                    type="button"
+                    variant="danger"
+                    size="sm"
+                    loading={retiring}
+                    onClick={handleRetire}
+                    className="font-jost"
+                  >
+                    <FiTrash2 className="w-4 h-4" />
+                    <span>Retirar evento</span>
+                  </Button>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

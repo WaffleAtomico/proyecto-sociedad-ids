@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withDatabase } from "../../../../middlewares/database.middleware";
 import { generateJWT } from "../../../../utils/jwt_generator";
+import { UserType } from "../../../../types/enums";
 
 export const POST = withDatabase(async (request: NextRequest, db) => {
   try {
@@ -38,7 +39,7 @@ export const POST = withDatabase(async (request: NextRequest, db) => {
         email,
         externalAuthProvider: "local",
         notificationsEnabled: true,
-        type: "STUDENT",
+        type: UserType.REGULAR_USER,
       })
       .select("id, name, username, email, type")
       .single();

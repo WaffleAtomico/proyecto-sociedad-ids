@@ -54,6 +54,59 @@ export class LikeService {
     );
   }
 
+  static async likeComment(
+    db: SupabaseClient,
+    userId: string,
+    commentId: string
+  ) {
+    const comment =
+      await LikeRepository.findLikeableComment(
+        db,
+        commentId
+      );
+
+    if (comment.error) {
+      return {
+        data: null,
+        error: comment.error,
+        notFound: false,
+      };
+    }
+
+    if (!comment.data) {
+      return {
+        data: null,
+        error: null,
+        notFound: true,
+      };
+    }
+
+    const result =
+      await LikeRepository.createCommentLike(
+        db,
+        userId,
+        commentId
+      );
+
+    return {
+      data: result.data,
+      error: result.error,
+      notFound: false,
+    };
+  }
+
+  static async unlikeComment(
+    db: SupabaseClient,
+    userId: string,
+    commentId: string
+  ) {
+    return LikeRepository.deleteCommentLike(
+      db,
+      userId,
+      commentId
+    );
+  }
+
   static async findLikedBlogs(
     db: SupabaseClient,
     userId: string

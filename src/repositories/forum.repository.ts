@@ -1,5 +1,6 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { ForumInput } from "../types/crud.types";
+import { ContentType } from "../types/enums";
 
 export class ForumRepository {
   static async create(
@@ -49,5 +50,20 @@ export class ForumRepository {
       .from("Forum")
       .delete()
       .eq("blogId", blogId);
+  }
+
+  static async deleteExpiredForums(
+    db: SupabaseClient,
+    today: string = new Date()
+      .toISOString()
+      .slice(0, 10)
+  ) {
+    return db
+      .from("Blog")
+      .delete()
+      .eq("publicationType", ContentType.FORUM)
+      .not("expirationDate", "is", null)
+      .lte("expirationDate", today)
+      .select("id");
   }
 }

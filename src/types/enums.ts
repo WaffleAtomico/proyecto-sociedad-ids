@@ -8,4 +8,5 @@ export enum ContentType {
   FORUM = 'FORUM',
   BLOG = 'BLOG',
   NEWS = 'NEWS',
+  WORKSHOP = 'WORKSHOP',
 }

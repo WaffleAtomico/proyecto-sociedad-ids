@@ -50,4 +50,8 @@ export class ForumService {
   ) {
     return ForumRepository.delete(db, blogId);
   }
+
+  static async cleanupExpired(db: SupabaseClient) {
+    return ForumRepository.deleteExpiredForums(db);
+  }
 }

@@ -50,3 +50,10 @@ export class UserRepository {
       .eq("id", userId);
   }
 }
+
+export interface UserRepositoryPort {
+  create: typeof UserRepository.create;
+  findById: typeof UserRepository.findById;
+  update: typeof UserRepository.update;
+  delete: typeof UserRepository.delete;
+}

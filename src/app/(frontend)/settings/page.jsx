@@ -14,6 +14,10 @@ export default function SettingsPage() {
   const [username, setUsername] = useState("");
   const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
   const [saving, setSaving] = useState(false);
+  const [adminTarget, setAdminTarget] = useState("");
+  const [adminRole, setAdminRole] = useState("ADMINISTRATOR");
+  const [adminMsg, setAdminMsg] = useState({ type: "", text: "" });
+  const [adminLoading, setAdminLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -118,6 +122,61 @@ export default function SettingsPage() {
     });
   };
 
+  const isAdmin =
+    String(user?.role || "").toUpperCase() === "ADMINISTRATOR";
+
+  const handleLookupUser = async () => {
+    if (!adminTarget.trim()) {
+      setAdminMsg({ type: "error", text: "Escribe el ID del usuario." });
+      return;
+    }
+
+    setAdminLoading(true);
+    const res = await apiFetch(
+      `/api/users/${encodeURIComponent(adminTarget.trim())}`,
+      { method: "GET" }
+    );
+    setAdminLoading(false);
+
+    setAdminMsg(
+      res.success
+        ? {
+            type: "success",
+            text: `Correo registrado: ${res.data.email} (${
+              res.data.username || res.data.name
+            })`,
+          }
+        : {
+            type: "error",
+            text: res.error || "No se encontró el usuario.",
+          }
+    );
+  };
+
+  const handleRoleChange = async (e) => {
+    e.preventDefault();
+    if (!adminTarget.trim()) {
+      setAdminMsg({ type: "error", text: "Escribe el ID del usuario." });
+      return;
+    }
+
+    setAdminLoading(true);
+    const res = await apiFetch(
+      `/api/users/${encodeURIComponent(adminTarget.trim())}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({ role: adminRole }),
+      }
+    );
+    setAdminLoading(false);
+
+    setAdminMsg(
+      res.success
+        ? { type: "success", text: `Rol actualizado a ${adminRole}.` }
+        : { type: "error", text: res.error || "No se pudo actualizar el rol." }
+    );
+  };
+
   return (
     <div className="flex-1 w-full px-6 py-14 flex items-center justify-center">
       <Card className="w-full max-w-2xl p-8 md:p-10">
@@ -190,6 +249,62 @@ export default function SettingsPage() {
             </Button>
           </div>
         </form>
+
+        {isAdmin && (
+          <div className="mt-10 pt-8 border-t border-[#9FA1FF]/20">
+            <h2 className="font-jost text-2xl font-bold text-[#FFFAEA] mb-2">
+              Administración de usuarios
+            </h2>
+            <p className="text-sm text-[#9FA1FF] mb-5">
+              Consulta el correo registrado o cambia el rol de una cuenta.
+            </p>
+
+            <form onSubmit={handleRoleChange} className="space-y-4">
+              <Input
+                label="ID del usuario"
+                type="text"
+                value={adminTarget}
+                onChange={(e) => setAdminTarget(e.target.value)}
+                placeholder="UUID de la cuenta"
+              />
+
+              <div>
+                <label className="block text-sm font-medium text-[#FFFAEA] mb-1.5">
+                  Rol
+                </label>
+                <select
+                  value={adminRole}
+                  onChange={(e) => setAdminRole(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl bg-[#FFFAEA]/10 border border-[#9FA1FF]/30 text-[#FFFAEA] focus:outline-none focus:border-[#9FA1FF] transition-colors"
+                >
+                  <option value="ADMINISTRATOR" className="bg-[#070E4A]">
+                    Administrador
+                  </option>
+                  <option value="REGULAR_USER" className="bg-[#070E4A]">
+                    Usuario regular
+                  </option>
+                </select>
+              </div>
+
+              <Alert type={adminMsg.type || "info"}>{adminMsg.text}</Alert>
+
+              <div className="flex flex-wrap justify-end gap-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleLookupUser}
+                  loading={adminLoading}
+                >
+                  Consultar correo
+                </Button>
+                <Button type="submit" variant="primary" size="sm" loading={adminLoading}>
+                  Actualizar rol
+                </Button>
+              </div>
+            </form>
+          </div>
+        )}
       </Card>
     </div>
   );

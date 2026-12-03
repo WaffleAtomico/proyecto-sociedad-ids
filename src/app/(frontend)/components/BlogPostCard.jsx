@@ -20,6 +20,7 @@ export function resolveCardVariant(post) {
 
   if (type === "BLOG") return "magazine";
   if (type === "EVENT") return "poster";
+  if (type === "WORKSHOP") return "workshop";
   return "editorial";
 }
 
@@ -32,6 +33,7 @@ export default function BlogPostCard({ post, onSelect, isAdmin, onDelete }) {
     poster: "bg-[#22A947]/90 text-[#FFFAEA]",
     internship: "bg-[#FFFAEA]/95 text-[#010736]",
     editorial: "bg-[#9747FF]/90 text-[#FFFAEA]",
+    workshop: "bg-[#22A947]/90 text-[#FFFAEA]",
   }[variant];
 
   function handleDeleteClick(e) {
@@ -98,6 +100,7 @@ export default function BlogPostCard({ post, onSelect, isAdmin, onDelete }) {
                 {variant === "poster" && "Evento"}
                 {variant === "internship" && "Empleo"}
                 {variant === "editorial" && "Anuncio"}
+                {variant === "workshop" && "Taller"}
               </span>
               <span className="whitespace-nowrap">Clic para abrir ↗</span>
             </div>

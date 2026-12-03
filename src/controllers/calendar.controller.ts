@@ -3,6 +3,8 @@ import { SupabaseClient } from "@supabase/supabase-js";
 import { parseBlogInput } from "../dtos/crud.dto";
 import { CalendarService } from "../services/calendar.service";
 import { BlogService } from "../services/blog.service";
+import { EmailService } from "../services/email.service";
+import { MAX_IMAGES_PER_PUBLICATION } from "../middlewares/media.middleware";
 import { ContentType } from "../types/enums";
 import {
   badRequest,
@@ -22,6 +24,9 @@ export class CalendarController {
     if (!input || input.publicationType !== ContentType.EVENT) {
       return badRequest("Invalid event data.");
     }
+    if ((input.imageUrls?.length ?? 0) > MAX_IMAGES_PER_PUBLICATION) {
+      return badRequest(`Máximo ${MAX_IMAGES_PER_PUBLICATION} imágenes por evento.`);
+    }
 
     const result = await BlogService.publishPost(db, input);
     if (result.error) return databaseError(result.error, "Could not register the event.");
@@ -37,6 +42,9 @@ export class CalendarController {
     const input = parseBlogInput(body);
     if (!input || input.publicationType !== ContentType.EVENT) {
       return badRequest("Invalid event data.");
+    }
+    if ((input.imageUrls?.length ?? 0) > MAX_IMAGES_PER_PUBLICATION) {
+      return badRequest(`Máximo ${MAX_IMAGES_PER_PUBLICATION} imágenes por evento.`);
     }
 
     const result = await BlogService.editPost(db, eventId, input);
@@ -91,5 +99,36 @@ export class CalendarController {
     const failed = result.find((item) => item.error);
     if (failed?.error) return databaseError(failed.error, "Could not create notifications.");
     return NextResponse.json({ success: true, data: result.map((item) => item.data) }, { status: 201 });
+  }
+
+  static async requestEventInfo(
+    request: NextRequest,
+    db: SupabaseClient,
+    eventId: string
+  ) {
+    const body = await readBody<{ email?: string }>(request);
+    const email = body?.email?.trim();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return badRequest("A valid email address is required.");
+    }
+
+    const event = await BlogService.displayPost(db, eventId);
+    if (event.error) return databaseError(event.error, "Could not find the event.");
+    if (!event.data || event.data.publicationType !== ContentType.EVENT) {
+      return notFound("Event not found.");
+    }
+
+    const delivery = await EmailService.sendEventInfo(email, event.data);
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        eventId,
+        email,
+        emailSent: delivery.sent,
+        reason: delivery.reason,
+      },
+    });
   }
 }

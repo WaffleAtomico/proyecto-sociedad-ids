@@ -15,6 +15,7 @@ export interface UserUpdateInput {
   username?: string;
   notificationsEnabled?: boolean;
   seed?: string;
+  type?: UserType;
 }
 
 export interface BlogInput {

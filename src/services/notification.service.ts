@@ -28,6 +28,40 @@ export class NotificationService {
     });
   }
 
+  static async notifyNewPublication(
+    db: SupabaseClient,
+    publication: {
+      title: string;
+      content: string;
+      administratorId?: string | null;
+    }
+  ) {
+    const recipients =
+      await NotificationRepository.findEnabledRecipients(
+        db,
+        publication.administratorId ?? undefined
+      );
+
+    if (recipients.error || !recipients.data?.length) {
+      return {
+        data: null,
+        error: recipients.error,
+      };
+    }
+
+    return NotificationRepository.createMany(
+      db,
+      recipients.data.map((recipient) => ({
+        id: crypto.randomUUID(),
+        title: "Nueva publicación",
+        content: publication.title,
+        recipientId: recipient.id,
+        notificationType: "NEW_PUBLICATION",
+        isRead: false,
+      }))
+    );
+  }
+
   static async displayInSystem(
     db: SupabaseClient,
     recipientId: string

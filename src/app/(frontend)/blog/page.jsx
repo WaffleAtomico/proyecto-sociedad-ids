@@ -193,6 +193,12 @@ export default function BlogPage() {
         .map((url) => url.trim())
         .filter(Boolean);
 
+      if (imageUrls.length > 3) {
+        setFormError("Puedes adjuntar como máximo 3 imágenes por publicación.");
+        setSubmitting(false);
+        return;
+      }
+
       const startIso = formData.eventStartDate
         ? new Date(formData.eventStartDate).toISOString()
         : new Date().toISOString();
@@ -375,7 +381,9 @@ export default function BlogPage() {
       <BlogCloseUpModal
         key={selectedPost?.id ?? "closed"}
         post={selectedPost}
+        isAdmin={isAdmin}
         onClose={() => setSelectedPost(null)}
+        onRefresh={reloadPosts}
       />
 
       {/* Modal de creación (Solo Administrador) */}
@@ -423,6 +431,8 @@ export default function BlogPage() {
                         ? "EVENT"
                         : style === "magazine"
                         ? "BLOG"
+                        : style === "workshop"
+                        ? "WORKSHOP"
                         : "NEWS";
 
                     setFormData({
@@ -444,6 +454,9 @@ export default function BlogPage() {
                   </option>
                   <option value="editorial" className="bg-[#070E4A]">
                     Anuncio (Reverso morado)
+                  </option>
+                  <option value="workshop" className="bg-[#070E4A]">
+                    Taller (materiales y resultados)
                   </option>
                 </select>
               </div>

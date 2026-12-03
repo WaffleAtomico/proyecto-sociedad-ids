@@ -52,6 +52,47 @@ export class LikeRepository {
       .maybeSingle();
   }
 
+  static async findLikeableComment(
+    db: SupabaseClient,
+    commentId: string
+  ) {
+    return db
+      .from("Comment")
+      .select("id")
+      .eq("id", commentId)
+      .eq("isHiddenByAuthor", false)
+      .maybeSingle();
+  }
+
+  static async createCommentLike(
+    db: SupabaseClient,
+    userId: string,
+    commentId: string
+  ) {
+    return db
+      .from("Like")
+      .insert({
+        userId,
+        commentId,
+      })
+      .select("id, userId, commentId, createdAt")
+      .single();
+  }
+
+  static async deleteCommentLike(
+    db: SupabaseClient,
+    userId: string,
+    commentId: string
+  ) {
+    return db
+      .from("Like")
+      .delete()
+      .eq("userId", userId)
+      .eq("commentId", commentId)
+      .select("id")
+      .maybeSingle();
+  }
+
   static async findLikedBlogs(
     db: SupabaseClient,
     userId: string

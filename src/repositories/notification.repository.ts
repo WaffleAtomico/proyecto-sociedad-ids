@@ -23,6 +23,22 @@ export class NotificationRepository {
       .select();
   }
 
+  static async findEnabledRecipients(
+    db: SupabaseClient,
+    excludeUserId?: string
+  ) {
+    let query = db
+      .from("User")
+      .select("id")
+      .eq("notificationsEnabled", true);
+
+    if (excludeUserId) {
+      query = query.neq("id", excludeUserId);
+    }
+
+    return query;
+  }
+
   static async findUnreadByRecipient(
     db: SupabaseClient,
     recipientId: string

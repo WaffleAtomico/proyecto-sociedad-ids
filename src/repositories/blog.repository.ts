@@ -104,3 +104,13 @@ export class BlogRepository {
       .single();
   }
 }
+
+export interface BlogRepositoryPort {
+  create: typeof BlogRepository.create;
+  findById: typeof BlogRepository.findById;
+  findVisible: typeof BlogRepository.findVisible;
+  update: typeof BlogRepository.update;
+  setVisibility: typeof BlogRepository.setVisibility;
+  delete: typeof BlogRepository.delete;
+  updateViewCount: typeof BlogRepository.updateViewCount;
+}

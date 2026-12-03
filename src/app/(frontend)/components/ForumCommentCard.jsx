@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { FiCornerUpLeft, FiChevronDown, FiChevronUp } from "react-icons/fi";
+import {
+  FiCornerUpLeft,
+  FiChevronDown,
+  FiChevronUp,
+  FiEyeOff,
+  FiTrash2,
+} from "react-icons/fi";
 import Blobatar from "./Blobatar";
 import { getBlobatarPalette } from "../constants/blobatar.constants";
 
@@ -23,6 +29,9 @@ export default function ForumCommentCard({
   isLastSibling = false,
   onReply,
   onToggleLike,
+  onHide,
+  onDelete,
+  currentUser,
 }) {
   const [expanded, setExpanded] = useState(Boolean(comment.defaultExpanded));
   const [burstKey, setBurstKey] = useState(0);
@@ -33,6 +42,12 @@ export default function ForumCommentCard({
   const replies = Array.isArray(comment.replies) ? comment.replies : [];
   const hasReplies = replies.length > 0;
   const isLiked = Boolean(comment.liked);
+  const currentUserId = currentUser?.id ? String(currentUser.id) : "";
+  const isAuthor =
+    Boolean(currentUserId) && String(comment.authorId) === currentUserId;
+  const isAdmin =
+    String(currentUser?.role || currentUser?.type || "").toUpperCase() ===
+    "ADMINISTRATOR";
 
   // Hasta 3 niveles de indentación; a partir del 3ro continúa verticalmente hacia abajo
   const shouldIndent = depth > 0;
@@ -154,21 +169,45 @@ export default function ForumCommentCard({
                   {comment.content}
                 </p>
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    onReply({
-                      id: comment.id,
-                      authorName: comment.authorName,
-                      accentColor,
-                    })
-                  }
-                  style={{ color: accentColor }}
-                  className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold opacity-90 hover:opacity-100 hover:underline cursor-pointer"
-                >
-                  <FiCornerUpLeft className="w-3.5 h-3.5" />
-                  <span>Responder</span>
-                </button>
+                <div className="mt-2.5 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onReply({
+                        id: comment.id,
+                        authorName: comment.authorName,
+                        accentColor,
+                      })
+                    }
+                    style={{ color: accentColor }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold opacity-90 hover:opacity-100 hover:underline cursor-pointer"
+                  >
+                    <FiCornerUpLeft className="w-3.5 h-3.5" />
+                    <span>Responder</span>
+                  </button>
+
+                  {isAuthor && onHide && (
+                    <button
+                      type="button"
+                      onClick={() => onHide(comment.id)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FFFAEA]/60 hover:text-[#FFFAEA] hover:underline cursor-pointer"
+                    >
+                      <FiEyeOff className="w-3.5 h-3.5" />
+                      <span>Ocultar</span>
+                    </button>
+                  )}
+
+                  {isAdmin && onDelete && (
+                    <button
+                      type="button"
+                      onClick={() => onDelete(comment.id)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-300 hover:text-red-200 hover:underline cursor-pointer"
+                    >
+                      <FiTrash2 className="w-3.5 h-3.5" />
+                      <span>Eliminar</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </article>
@@ -207,6 +246,9 @@ export default function ForumCommentCard({
                 isLastSibling={idx === replies.length - 1}
                 onReply={onReply}
                 onToggleLike={onToggleLike}
+                onHide={onHide}
+                onDelete={onDelete}
+                currentUser={currentUser}
               />
             ))}
           </div>

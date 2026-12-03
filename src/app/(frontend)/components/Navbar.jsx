@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { FiBell } from "react-icons/fi";
 import { apiFetch } from "../../../lib/api";
 import Blobatar from "./Blobatar";
 import Button from "./ui/Button";
@@ -32,6 +33,8 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [petJumping, setPetJumping] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
 
   const triggerPetJump = () => {
     setPetJumping(false);
@@ -72,6 +75,31 @@ export default function Navbar() {
       window.removeEventListener("auth-change", syncUser);
     };
   }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen || !user) return;
+
+    const uid = user.id || user.sub || user.userId;
+    if (!uid) return;
+
+    let active = true;
+
+    apiFetch(`/api/notifications?userId=${encodeURIComponent(String(uid))}`, {
+      method: "GET",
+    })
+      .then((json) => {
+        if (active && json?.success) {
+          setNotifications(Array.isArray(json.data) ? json.data : []);
+        }
+      })
+      .finally(() => {
+        if (active) setNotificationsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [menuOpen, user]);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -180,7 +208,10 @@ export default function Navbar() {
 
         <button
           type="button"
-          onClick={() => setMenuOpen((prev) => !prev)}
+          onClick={() => {
+            if (!menuOpen) setNotificationsLoading(true);
+            setMenuOpen((prev) => !prev);
+          }}
           aria-label={menuOpen ? "Cerrar menú" : "Abrir menú de cuenta"}
           aria-expanded={menuOpen}
           className="relative w-9 h-9 flex items-center justify-center rounded-lg text-[#FFFAEA] hover:text-[#9FA1FF] hover:bg-white/5 transition-colors cursor-pointer"
@@ -195,6 +226,9 @@ export default function Navbar() {
               menuOpen ? "-rotate-45 translate-y-0" : "translate-y-[5px]"
             }`}
           />
+          {notifications.length > 0 && !menuOpen && (
+            <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-[#9747FF] ring-2 ring-[#010736]" />
+          )}
         </button>
 
         {menuOpen && (
@@ -223,6 +257,39 @@ export default function Navbar() {
                 </p>
               </div>
             </div>
+
+            {user && (
+              <div className="mt-3">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-[#9FA1FF] px-2 mb-2">
+                  <FiBell className="w-3.5 h-3.5" />
+                  Notificaciones
+                </p>
+
+                {notificationsLoading ? (
+                  <p className="px-2 text-xs text-[#FFFAEA]/60">Cargando...</p>
+                ) : notifications.length === 0 ? (
+                  <p className="px-2 text-xs text-[#FFFAEA]/60">
+                    No tienes notificaciones nuevas.
+                  </p>
+                ) : (
+                  <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+                    {notifications.slice(0, 5).map((notification) => (
+                      <div
+                        key={notification.id}
+                        className="rounded-xl bg-[#9FA1FF]/10 border border-[#9FA1FF]/20 px-3 py-2"
+                      >
+                        <p className="text-sm font-semibold text-[#FFFAEA] truncate">
+                          {notification.title}
+                        </p>
+                        <p className="text-xs text-[#FFFAEA]/70 line-clamp-2">
+                          {notification.content}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="my-3 h-px bg-[#9FA1FF]/20" />
 

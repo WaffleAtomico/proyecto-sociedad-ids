@@ -13,7 +13,9 @@ export class UserController {
   static async getProfile(db: SupabaseClient, userId: string) {
     const { data, error } = await db
       .from("User")
-      .select("id, name, username, email, type, seed")
+      .select(
+        "id, name, username, email, type, seed, notificationsEnabled"
+      )
       .eq("id", userId)
       .single();
 
@@ -29,6 +31,7 @@ export class UserController {
         email: data.email,
         role: data.type,
         seed: data.seed,
+        notificationsEnabled: data.notificationsEnabled,
       },
     });
   }

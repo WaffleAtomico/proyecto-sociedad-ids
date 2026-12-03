@@ -10,12 +10,14 @@ import {
   FiMapPin,
   FiMail,
   FiTrash2,
+  FiHeart,
+  FiEdit2,
 } from "react-icons/fi";
 import { apiFetch } from "../../../lib/api";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
 import Alert from "./ui/Alert";
-import { Input } from "./ui/Input";
+import { Input, Textarea } from "./ui/Input";
 
 function formatSmartDate(dateString) {
   if (!dateString) return null;
@@ -58,6 +60,22 @@ export default function BlogCloseUpModal({
   const [emailStatus, setEmailStatus] = useState({ type: "", text: "" });
   const [sending, setSending] = useState(false);
   const [retiring, setRetiring] = useState(false);
+  const [liked, setLiked] = useState(Boolean(post?.likedByMe));
+  const [likeCount, setLikeCount] = useState(Number(post?.likeCount ?? 0));
+  const [liking, setLiking] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editStatus, setEditStatus] = useState({ type: "", text: "" });
+  const [editForm, setEditForm] = useState({
+    title: "",
+    content: "",
+    eventStartDate: "",
+    eventEndDate: "",
+    location: "",
+    registrationUrl: "",
+    imageUrlsText: "",
+    publicationType: "EVENT",
+  });
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -117,6 +135,102 @@ export default function BlogCloseUpModal({
         ? "Enviamos la información del evento a tu correo."
         : "Solicitud registrada. Enviamos la información a tu correo.",
     });
+  };
+
+  const toDateInput = (value) => {
+    if (!value) return "";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? ""
+      : date.toISOString().slice(0, 10);
+  };
+
+  const startEditing = () => {
+    setEditForm({
+      title: post.title || "",
+      content: post.content || "",
+      eventStartDate: toDateInput(post.eventStartDate),
+      eventEndDate: toDateInput(post.eventEndDate),
+      location: post.location || "",
+      registrationUrl: post.registrationUrl || "",
+      imageUrlsText: (post.imageUrls || []).join("\n"),
+      publicationType: post.publicationType || "EVENT",
+    });
+    setEditStatus({ type: "", text: "" });
+    setEditing(true);
+  };
+
+  const handleSaveEdit = async (event) => {
+    event.preventDefault();
+    setEditStatus({ type: "", text: "" });
+
+    const imageUrls = editForm.imageUrlsText
+      .split("\n")
+      .map((url) => url.trim())
+      .filter(Boolean);
+
+    if (imageUrls.length > 3) {
+      setEditStatus({
+        type: "error",
+        text: "Puedes adjuntar como máximo 3 imágenes.",
+      });
+      return;
+    }
+
+    const startIso = editForm.eventStartDate
+      ? new Date(editForm.eventStartDate).toISOString()
+      : new Date().toISOString();
+
+    setSavingEdit(true);
+    const endpoint = isEvent
+      ? `/api/calendar/${post.id}`
+      : `/api/blog/${post.id}`;
+    const res = await apiFetch(endpoint, {
+      method: "PATCH",
+      body: JSON.stringify({
+        title: editForm.title,
+        content: editForm.content,
+        publicationType: editForm.publicationType,
+        eventStartDate: startIso,
+        eventEndDate: editForm.eventEndDate
+          ? new Date(editForm.eventEndDate).toISOString()
+          : startIso,
+        location: editForm.location || null,
+        registrationUrl: editForm.registrationUrl || null,
+        imageUrls,
+      }),
+    });
+    setSavingEdit(false);
+
+    if (!res.success) {
+      setEditStatus({
+        type: "error",
+        text: res.error || "No se pudo guardar la publicación.",
+      });
+      return;
+    }
+
+    if (onRefresh) await onRefresh();
+    onClose();
+  };
+
+  const handleToggleLike = async () => {
+    if (!isPersisted) return;
+
+    setLiking(true);
+    const res = await apiFetch(`/api/blog/${post.id}/like`, {
+      method: liked ? "DELETE" : "POST",
+    });
+    setLiking(false);
+
+    if (!res.success) {
+      alert(res.error || "No se pudo registrar tu me gusta.");
+      return;
+    }
+
+    const nextLiked = Boolean(res.liked);
+    setLiked(nextLiked);
+    setLikeCount((prev) => (nextLiked ? prev + 1 : Math.max(0, prev - 1)));
   };
 
   const handleRetire = async () => {
@@ -217,37 +331,184 @@ export default function BlogCloseUpModal({
               </div>
             </div>
 
+            {editing && (
+              <form
+                onSubmit={handleSaveEdit}
+                className="mt-6 space-y-3 rounded-2xl border border-[#9FA1FF]/25 bg-[#070E4A]/60 p-4 font-jost"
+              >
+                <Input
+                  label="Título"
+                  type="text"
+                  required
+                  value={editForm.title}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, title: e.target.value })
+                  }
+                />
+
+                <Textarea
+                  label="Descripción"
+                  rows={3}
+                  required
+                  value={editForm.content}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, content: e.target.value })
+                  }
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Input
+                    label="Fecha inicio"
+                    type="date"
+                    required
+                    value={editForm.eventStartDate}
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        eventStartDate: e.target.value,
+                      })
+                    }
+                  />
+                  <Input
+                    label="Fecha fin"
+                    type="date"
+                    required
+                    value={editForm.eventEndDate}
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        eventEndDate: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+                <Input
+                  label="Lugar / medio de contacto"
+                  type="text"
+                  value={editForm.location}
+                  onChange={(e) =>
+                    setEditForm({ ...editForm, location: e.target.value })
+                  }
+                />
+
+                <Input
+                  label="Enlace de inscripción"
+                  type="url"
+                  value={editForm.registrationUrl}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      registrationUrl: e.target.value,
+                    })
+                  }
+                />
+
+                <Textarea
+                  label="URLs de imágenes (máximo 3, una por línea)"
+                  rows={2}
+                  value={editForm.imageUrlsText}
+                  onChange={(e) =>
+                    setEditForm({
+                      ...editForm,
+                      imageUrlsText: e.target.value,
+                    })
+                  }
+                />
+
+                <Alert type={editStatus.type || "info"}>
+                  {editStatus.text}
+                </Alert>
+
+                <div className="flex justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditing(false)}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    loading={savingEdit}
+                  >
+                    Guardar cambios
+                  </Button>
+                </div>
+              </form>
+            )}
+
             {/* Acción inferior: Próximo evento -> Calendario */}
             <div className="mt-8 pt-4 border-t border-[#9FA1FF]/20 flex flex-wrap items-center justify-between gap-4">
-              {dateInfo?.isUpcoming ? (
-                <Button
-                  href="/calendar"
-                  variant="primary"
-                  size="sm"
-                  onClick={onClose}
-                  className="font-jost"
-                >
-                  <FiCalendar className="w-4 h-4" />
-                  <span>Próximo evento</span>
-                </Button>
-              ) : (
-                <span className="font-jost text-xs uppercase tracking-wider text-[#FFFAEA]/50">
-                  Archivo histórico Racoode
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-3">
+                {isPersisted && (
+                  <button
+                    type="button"
+                    onClick={handleToggleLike}
+                    disabled={liking}
+                    aria-label={liked ? "Quitar me gusta" : "Dar me gusta"}
+                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                      liked
+                        ? "border-[#9747FF] bg-[#9747FF]/25 text-[#FFFAEA]"
+                        : "border-[#9FA1FF]/40 text-[#9FA1FF] hover:bg-[#9FA1FF]/10"
+                    }`}
+                  >
+                    <FiHeart
+                      className="w-4 h-4"
+                      fill={liked ? "currentColor" : "none"}
+                    />
+                    <span>{likeCount}</span>
+                  </button>
+                )}
 
-              {post.registrationUrl && (
-                <Button
-                  href={post.registrationUrl}
-                  variant="secondary"
-                  size="sm"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-jost"
-                >
-                  Registro / Más info ↗
-                </Button>
-              )}
+                {dateInfo?.isUpcoming ? (
+                  <Button
+                    href="/calendar"
+                    variant="primary"
+                    size="sm"
+                    onClick={onClose}
+                    className="font-jost"
+                  >
+                    <FiCalendar className="w-4 h-4" />
+                    <span>Próximo evento</span>
+                  </Button>
+                ) : (
+                  <span className="font-jost text-xs uppercase tracking-wider text-[#FFFAEA]/50">
+                    Archivo histórico Racoode
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {post.registrationUrl && (
+                  <Button
+                    href={post.registrationUrl}
+                    variant="secondary"
+                    size="sm"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-jost"
+                  >
+                    Registro / Más info ↗
+                  </Button>
+                )}
+
+                {isAdmin && isPersisted && !editing && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={startEditing}
+                    className="font-jost"
+                  >
+                    <FiEdit2 className="w-4 h-4" />
+                    <span>Editar</span>
+                  </Button>
+                )}
+              </div>
             </div>
 
             {isEvent && isPersisted && (

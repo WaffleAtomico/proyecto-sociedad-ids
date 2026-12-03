@@ -12,6 +12,7 @@ export default function SettingsPage() {
   const [user, setUser] = useState(null);
   const [seed, setSeed] = useState("racoode");
   const [username, setUsername] = useState("");
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [statusMsg, setStatusMsg] = useState({ type: "", text: "" });
   const [saving, setSaving] = useState(false);
   const [adminTarget, setAdminTarget] = useState("");
@@ -31,6 +32,7 @@ export default function SettingsPage() {
           setUser(parsed);
           setUsername(parsed.username || parsed.name || "");
           setSeed(parsed.seed || parsed.email || parsed.username || "racoode");
+          setNotificationsEnabled(Boolean(parsed.notificationsEnabled));
         }
       } catch {
         // Ignorar errores de parseo
@@ -45,6 +47,7 @@ export default function SettingsPage() {
         setUser(dbUser);
         setUsername(dbUser.username || dbUser.name || "");
         setSeed(dbUser.seed || dbUser.email || dbUser.username || "racoode");
+        setNotificationsEnabled(Boolean(dbUser.notificationsEnabled));
 
         localStorage.setItem("currentUser", JSON.stringify(dbUser));
         window.dispatchEvent(new Event("auth-change"));
@@ -70,6 +73,22 @@ export default function SettingsPage() {
 
     const trimmedSeed = seed.trim();
     const trimmedUsername = username.trim();
+
+    const notificationsRes = await apiFetch("/api/users/me/notifications", {
+      method: "PATCH",
+      body: JSON.stringify({ enabled: notificationsEnabled }),
+    });
+
+    if (!notificationsRes.success) {
+      setSaving(false);
+      setStatusMsg({
+        type: "error",
+        text:
+          notificationsRes.error ||
+          "No fue posible guardar tus preferencias de notificaciones.",
+      });
+      return;
+    }
 
     if (trimmedSeed) {
       const seedRes = await apiFetch("/api/users/me/seed", {
@@ -109,6 +128,7 @@ export default function SettingsPage() {
       ...(user || {}),
       username: trimmedUsername || user?.username,
       seed: trimmedSeed || user?.seed,
+      notificationsEnabled,
     };
 
     localStorage.setItem("currentUser", JSON.stringify(updatedUser));
@@ -240,6 +260,20 @@ export default function SettingsPage() {
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
+
+          <label className="flex items-center gap-3 rounded-xl border border-[#9FA1FF]/25 bg-[#FFFAEA]/5 px-4 py-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={notificationsEnabled}
+              onChange={(e) =>
+                setNotificationsEnabled(e.target.checked)
+              }
+              className="w-4 h-4 accent-[#9747FF]"
+            />
+            <span className="text-sm text-[#FFFAEA]">
+              Recibir notificaciones internas de nuevas publicaciones
+            </span>
+          </label>
 
           <Alert type={statusMsg.type || "info"}>{statusMsg.text}</Alert>
 

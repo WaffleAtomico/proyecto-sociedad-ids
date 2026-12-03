@@ -150,6 +150,7 @@ export default function ForumPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [composerOpen, setComposerOpen] = useState(false);
   const [replyTarget, setReplyTarget] = useState(null);
+  const currentUser = getAuthenticatedUser();
 
   const loadForumComments = useCallback(async (expandParentId = null) => {
     try {
@@ -257,6 +258,37 @@ export default function ForumPage() {
     }
   }
 
+  async function handleHideComment(commentId) {
+    const json = await apiFetch(`/api/comments/${commentId}/hide`, {
+      method: "POST",
+    });
+
+    if (!json?.success) {
+      setErrorMsg(json?.error || "No se pudo ocultar el comentario.");
+      return;
+    }
+
+    await loadForumComments();
+  }
+
+  async function handleDeleteComment(commentId) {
+    const confirmed = window.confirm(
+      "¿Eliminar este comentario del foro? Esta acción no se puede deshacer."
+    );
+    if (!confirmed) return;
+
+    const json = await apiFetch(`/api/comments/${commentId}`, {
+      method: "DELETE",
+    });
+
+    if (!json?.success) {
+      setErrorMsg(json?.error || "No se pudo eliminar el comentario.");
+      return;
+    }
+
+    await loadForumComments();
+  }
+
   async function handlePublishComment({ content, parentId }) {
     const user = getAuthenticatedUser();
     if (!user) {
@@ -330,6 +362,9 @@ export default function ForumPage() {
                 depth={0}
                 onReply={handleOpenReply}
                 onToggleLike={handleToggleLike}
+                onHide={handleHideComment}
+                onDelete={handleDeleteComment}
+                currentUser={currentUser}
               />
             ))}
           </div>
